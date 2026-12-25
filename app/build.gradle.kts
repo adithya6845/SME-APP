@@ -1,7 +1,27 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
 }
+
+val localProperties = Properties().apply {
+    val propertiesFile = rootProject.file("local.properties")
+    if (propertiesFile.exists()) {
+        propertiesFile.inputStream().use { load(it) }
+    }
+}
+
+fun String.toBuildConfigLiteral(): String {
+    val escaped = replace("\\", "\\\\")
+        .replace("\"", "\\\"")
+        .replace("\n", "\\n")
+        .replace("\r", "\\r")
+    return "\"$escaped\""
+}
+
+val dronahqWebhookUrl = localProperties.getProperty("dronahq.webhookUrl", "")
+val dronahqApiKey = localProperties.getProperty("dronahq.apiKey", "")
 
 android {
     namespace = "com.vyapaar.ai"
@@ -9,6 +29,8 @@ android {
 
     defaultConfig {
         applicationId = "com.vyapaar.ai"
+        buildConfigField("String", "DRONAHQ_WEBHOOK_URL", dronahqWebhookUrl.toBuildConfigLiteral())
+        buildConfigField("String", "DRONAHQ_API_KEY", dronahqApiKey.toBuildConfigLiteral())
         minSdk = 24
         targetSdk = 34
         versionCode = 1
@@ -38,6 +60,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
     composeOptions {
         kotlinCompilerExtensionVersion = "1.5.14"

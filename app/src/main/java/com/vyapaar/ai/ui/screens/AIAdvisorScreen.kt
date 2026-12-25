@@ -23,6 +23,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.vyapaar.ai.BuildConfig
 import kotlinx.coroutines.launch
 
 data class ChatMessage(
@@ -52,10 +53,8 @@ fun AIAdvisorScreen(
     }
     val primaryPurple = Color(0xFF5B32E9)
 
-    val webhookUrl = "https://agents-backend.dronahq.com/webhook/b0fc1da7-7fd9-4f22-a810-cd8893dddae1"
-    val apiKey = "ae6bbdb2-7a5e-4fd2-95a8-b0b85bb507ed"
-    val nvidiaApiKey = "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"
-    val nvidiaModel = "nvidia/llama-3.1-nemotron-70b-instruct"
+    val webhookUrl = BuildConfig.DRONAHQ_WEBHOOK_URL
+    val apiKey = BuildConfig.DRONAHQ_API_KEY
 
     fun handleSend(query: String) {
         if (query.isBlank()) return
@@ -66,6 +65,21 @@ fun AIAdvisorScreen(
             timestamp = "Just now"
         )
         messages.add(userMsg)
+
+        if (webhookUrl.isBlank() || apiKey.isBlank()) {
+            messages.add(
+                ChatMessage(
+                    id = "configuration-error-${System.currentTimeMillis()}",
+                    sender = "bot",
+                    text = "AI chat is not configured. Add dronahq.webhookUrl and dronahq.apiKey to the root local.properties file, then rebuild.",
+                    timestamp = "Just now"
+                )
+            )
+            coroutineScope.launch {
+                listState.animateScrollToItem(messages.size - 1)
+            }
+            return
+        }
 
         // Show a typing indicator/loading state
         val loadingMsg = ChatMessage(
